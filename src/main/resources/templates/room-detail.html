@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('预约座位')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <p style="margin-bottom:16px"><a th:href="@{/rooms}">← 返回自习室列表</a></p>
+
+    <div class="grid" style="grid-template-columns:1.6fr 1fr;align-items:start">
+        <!-- 左侧：座位图 -->
+        <section class="card">
+            <div class="flex-between">
+                <div>
+                    <h1 class="page-title" style="font-size:24px;margin:0" th:text="${room.name}">自习室</h1>
+                    <div class="room-meta">
+                        <span>📍 <span th:text="${room.location}">位置</span></span>
+                        <span>🕐 <span th:text="${room.openTime}">07:00</span> - <span th:text="${room.closeTime}">23:00</span></span>
+                        <span>⭐ <span th:text="${room.rating}">5.0</span></span>
+                    </div>
+                </div>
+                <span class="badge badge-green">开放中</span>
+            </div>
+            <p style="color:var(--muted);margin:14px 0" th:text="${room.description}">简介</p>
+
+            <div style="background:var(--blue-light);padding:16px;border-radius:12px;margin-top:18px">
+                <b style="color:var(--blue-dark)">📌 选座说明</b>
+                <div style="font-size:14px;color:var(--muted);margin-top:6px">
+                    点击空闲座位即可选中；灰色座位为维护中不可预约。单次预约 1-4 小时，请按时签到。
+                </div>
+                <div class="seat-legend">
+                    <span><i class="legend-dot" style="background:#fff;border:2px solid var(--line)"></i>空闲</span>
+                    <span><i class="legend-dot" style="background:var(--yellow)"></i>已选中</span>
+                    <span><i class="legend-dot" style="background:#E9E9E9"></i>不可用</span>
+                </div>
+            </div>
+
+            <h3 class="card-title" style="margin-top:22px">座位分布</h3>
+            <div class="seat-grid">
+                <div class="seat" th:each="s : ${seats}"
+                     th:classappend="${s.status != 1 ? 'disabled' : ''}"
+                     th:attr="data-id=${s.id},data-no=${s.seatNo}"
+                     th:title="${s.seatNo + (s.windowSeat == 1 ? ' · 靠窗' : '') + (s.hasSocket == 1 ? ' · 有插座' : '')}">
+                    <b th:text="${s.seatNo}">A-01</b>
+                    <span th:if="${s.windowSeat == 1}" style="color:var(--blue);font-size:11px">靠窗</span>
+                    <span th:if="${s.hasSocket == 1}" style="color:var(--green);font-size:11px">🔌</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右侧：预约表单 -->
+        <section class="card" style="position:sticky;top:86px">
+            <h3 class="card-title">🎫 预约信息</h3>
+            <input type="hidden" id="price" th:value="${room.pricePerHour}">
+            <input type="hidden" id="seatId" value="">
+
+            <div class="form-group">
+                <label class="form-label">已选座位</label>
+                <div id="seatDisplay" style="padding:12px 14px;background:#FAF7EC;border-radius:10px;color:var(--muted)">请先在左侧选择座位</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">预约日期</label>
+                <input class="form-control" type="date" id="reserveDate" th:value="${today}" th:min="${today}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">开始时间</label>
+                    <select class="form-control" id="startTime">
+                        <option th:each="h : ${#numbers.sequence(8,21)}" th:value="${h < 10 ? '0' + h : h} + ':00'"
+                                th:text="${h < 10 ? '0' + h : h} + ':00'">08:00</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">结束时间</label>
+                    <select class="form-control" id="endTime">
+                        <option th:each="h : ${#numbers.sequence(9,22)}" th:value="${h < 10 ? '0' + h : h} + ':00'"
+                                th:text="${h < 10 ? '0' + h : h} + ':00'">09:00</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="alert alert-info" style="margin-bottom:14px">
+                预估费用：<b id="fee" style="color:var(--blue-dark);font-size:18px">¥0.00</b>
+                <div id="busyTip" style="font-size:12px;margin-top:4px;color:var(--muted)">该座位当前无冲突预约</div>
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-block" id="submitBtn">确认预约</button>
+            <p style="font-size:12px;color:var(--muted);margin-top:12px;text-align:center">
+                未登录用户请先 <a th:href="@{/login}">登录</a> 后再预约
+            </p>
+        </section>
+    </div>
+</main>
+
+<script>
+(function(){
+    const seatIdEl = document.getElementById('seatId');
+    const dateEl = document.getElementById('reserveDate');
+    const startEl = document.getElementById('startTime');
+    const endEl = document.getElementById('endTime');
+    const price = parseFloat(document.getElementById('price').value) || 0;
+
+    function hours(){ return Math.max(0, parseInt(endEl.value.slice(0,2)) - parseInt(startEl.value.slice(0,2))); }
+    function updateFee(){ document.getElementById('fee').textContent = '¥' + (price * hours()).toFixed(2); }
+    startEl.onchange = updateFee; endEl.onchange = updateFee; updateFee();
+
+    document.querySelectorAll('.seat:not(.disabled)').forEach(el=>{
+        el.onclick = async function(){
+            document.querySelectorAll('.seat').forEach(s=>s.classList.remove('selected'));
+            this.classList.add('selected');
+            seatIdEl.value = this.dataset.id;
+            document.getElementById('seatDisplay').innerHTML =
+                '<b style="color:var(--blue-dark)">'+SR.escapeHtml(this.dataset.no)+'</b> · 已选中';
+            await loadBusy();
+        };
+    });
+
+    async function loadBusy(){
+        if(!seatIdEl.value) return;
+        try{
+            const busy = await SR.get('/api/reservation/busy',{seatId:seatIdEl.value,date:dateEl.value});
+            const tip = document.getElementById('busyTip');
+            if(busy && busy.length){
+                tip.innerHTML = '<span style="color:var(--red)">该日期已占用：'+busy.map(b=>b.start+'-'+b.end).join('、')+'</span>';
+                // 禁用冲突的开始时段
+                [startEl,endEl].forEach(sel=>{
+                    Array.from(sel.options).forEach(o=>{
+                        const t = o.value + ':00';
+                        o.disabled = busy.some(b=> t > b.start && t < b.end);
+                    });
+                });
+            }else{
+                tip.textContent='该座位当前无冲突预约';
+                [startEl,endEl].forEach(sel=>Array.from(sel.options).forEach(o=>o.disabled=false));
+            }
+        }catch(e){ SR.notify(e.message,'error'); }
+    }
+    dateEl.onchange = loadBusy;
+
+    document.getElementById('submitBtn').onclick = async function(){
+        if(!seatIdEl.value){ SR.notify('请先选择座位','warn'); return; }
+        if(hours() < 1){ SR.notify('预约时长至少1小时','warn'); return; }
+        const btn=this; btn.disabled=true; btn.textContent='提交中...';
+        try{
+            await SR.post('/api/reservation/create',{
+                seatId:seatIdEl.value,date:dateEl.value,start:startEl.value,end:endEl.value
+            });
+            SR.notify('预约成功！请在个人中心查看记录','success');
+            setTimeout(()=>location.href='/my/reservations',1200);
+        }catch(e){ SR.notify(e.message,'error'); btn.disabled=false; btn.textContent='确认预约'; }
+    };
+})();
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

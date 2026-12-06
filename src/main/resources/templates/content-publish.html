@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('发布内容')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container-narrow">
+    <div class="page-title">发布学习内容</div>
+    <div class="page-sub">分享你的经验与笔记，系统会自动进行敏感词检测与质量评分</div>
+
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">标题 *</label>
+                <input class="form-control" id="title" placeholder="一个清晰的标题，8-40字最佳" maxlength="100">
+            </div>
+            <div class="form-group">
+                <label class="form-label">分类</label>
+                <select class="form-control" id="category">
+                    <option>考研交流</option><option>学习笔记</option><option>经验分享</option>
+                    <option>问题反馈</option><option>生活随笔</option><option>生活健康</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">摘要</label>
+            <input class="form-control" id="summary" placeholder="用一句话概括内容亮点（15字以上得分更高）" maxlength="300">
+        </div>
+        <div class="form-group">
+            <label class="form-label">标签（用逗号分隔，3个以上得分更高）</label>
+            <input class="form-control" id="tags" placeholder="例如：考研,数学,复习规划">
+        </div>
+        <div class="form-group">
+            <label class="form-label">封面图片地址（选填）</label>
+            <input class="form-control" id="coverImage" placeholder="https://...">
+        </div>
+        <div class="form-group">
+            <label class="form-label">正文 *</label>
+            <textarea class="form-control" id="body" style="min-height:280px" placeholder="分享你的方法、经验与心得，段落清晰、内容充实更容易获得高分..."></textarea>
+        </div>
+
+        <div class="alert alert-info">
+            🤖 <b>智能审核规则：</b>敏感词等级 ≥ 2 或质量评分 &lt; 60 的内容将进入管理员审核队列；其余内容发布后立即展示。
+        </div>
+        <div class="flex">
+            <button class="btn btn-primary btn-lg" id="publishBtn">提交发布</button>
+            <a class="btn btn-ghost btn-lg" th:href="@{/content}">取消</a>
+        </div>
+    </div>
+</main>
+
+<script>
+document.getElementById('publishBtn').onclick = async function(){
+    const data={
+        title:document.getElementById('title').value.trim(),
+        summary:document.getElementById('summary').value.trim(),
+        content:document.getElementById('body').value.trim(),
+        category:document.getElementById('category').value,
+        tags:document.getElementById('tags').value.trim(),
+        coverImage:document.getElementById('coverImage').value.trim()
+    };
+    if(data.title.length<2 || data.content.length<10){ SR.notify('请填写标题和至少10个字的正文','warn'); return; }
+    const btn=this; btn.disabled=true; btn.textContent='智能检测中...';
+    try{
+        const r=await SR.post('/api/content/publish',data);
+        const status = r && r.status;
+        SR.notify(status==='PUBLISHED' ? '发布成功！智能审核已通过' : '提交成功，已进入审核队列',
+                  status==='PUBLISHED' ? 'success' : 'warn');
+        setTimeout(()=>location.href='/content',1400);
+    }catch(e){ SR.notify(e.message,'error'); btn.disabled=false; btn.textContent='提交发布'; }
+};
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

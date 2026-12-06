@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/common :: head('首页')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+
+    <!-- 首页大图 -->
+    <section class="hero">
+        <h1>给专注一个好去处</h1>
+        <p>在线选座、智能提醒、学习社区与问答助手，让每一次自习都更高效、更有温度。</p>
+        <div class="hero-btns">
+            <a class="btn btn-yellow btn-lg" th:href="@{/rooms}">立即预约座位</a>
+            <a class="btn btn-ghost btn-lg" style="background:rgba(255,255,255,.18);color:#fff" th:href="@{/content}">逛逛学习社区</a>
+        </div>
+        <div class="hero-stats">
+            <div class="hero-stat"><b th:text="${stats.rooms}">4</b><span>开放自习室</span></div>
+            <div class="hero-stat"><b th:text="${stats.users}">9</b><span>注册用户</span></div>
+            <div class="hero-stat"><b th:text="${stats.contents}">9</b><span>优质内容</span></div>
+            <div class="hero-stat"><b th:text="${stats.reservations}">24</b><span>累计预约</span></div>
+        </div>
+    </section>
+
+    <!-- 快捷入口 -->
+    <section class="grid grid-4" style="margin-top:24px">
+        <a class="card card-hover" th:href="@{/rooms}" style="text-align:center;display:block">
+            <div style="font-size:34px">🏫</div><div class="card-title" style="margin:8px 0 0">自习室预约</div>
+            <div style="color:var(--muted);font-size:13px">实时余座 · 在线选座</div>
+        </a>
+        <a class="card card-hover" th:href="@{/content}" style="text-align:center;display:block">
+            <div style="font-size:34px">📝</div><div class="card-title" style="margin:8px 0 0">学习社区</div>
+            <div style="color:var(--muted);font-size:13px">经验分享 · 智能推荐</div>
+        </a>
+        <a class="card card-hover" th:href="@{/qa}" style="text-align:center;display:block">
+            <div style="font-size:34px">🤖</div><div class="card-title" style="margin:8px 0 0">智能问答</div>
+            <div style="color:var(--muted);font-size:13px">24小时在线答疑</div>
+        </a>
+        <a class="card card-hover" th:href="@{/my/reservations}" style="text-align:center;display:block">
+            <div style="font-size:34px">🎫</div><div class="card-title" style="margin:8px 0 0">我的预约</div>
+            <div style="color:var(--muted);font-size:13px">签到 · 管理行程</div>
+        </a>
+    </section>
+
+    <!-- 自习室 -->
+    <h2 class="section-title">热门自习室</h2>
+    <section class="grid grid-4">
+        <div class="card room-card card-hover" th:each="room,st : ${rooms}" th:if="${st.index < 4}">
+            <div class="room-cover">
+                <span th:text="${#strings.contains(room.name,'咖啡') ? '☕' : (#strings.contains(room.name,'夜读') ? '🌙' : (st.index == 0 ? '📖' : '🎓'))}">📖</span>
+            </div>
+            <div class="room-body">
+                <div class="flex-between">
+                    <div class="card-title" th:text="${room.name}">自习室</div>
+                    <span class="badge badge-green">开放中</span>
+                </div>
+                <div class="room-meta">
+                    <span>📍 <span th:text="${room.location}">位置</span></span>
+                    <span>💺 <span th:text="${room.capacity}">20</span>座</span>
+                </div>
+                <div class="room-desc" th:text="${room.description}">简介</div>
+                <div class="flex-between" style="margin-top:14px">
+                    <span style="color:var(--orange);font-weight:700" th:text="'⭐ ' + ${room.rating}">⭐ 5.0</span>
+                    <a class="btn btn-primary btn-sm" th:href="@{/room/{id}(id=${room.id})}">查看座位</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 公告 + 问答 -->
+    <div class="grid grid-2" style="margin-top:30px">
+        <section class="card">
+            <h3 class="card-title">📢 最新公告</h3>
+            <div th:each="n,st : ${notices}" th:if="${st.index < 5}">
+                <a th:href="@{/notice/{id}(id=${n.id})}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)">
+                    <span class="badge" th:classappend="${st.index == 0 ? 'badge-yellow' : 'badge-blue'}" th:text="${n.type}">通知</span>
+                    <span style="flex:1;color:var(--ink)" th:text="${n.title}">公告标题</span>
+                    <span style="color:var(--muted);font-size:12px" th:text="${#temporals.format(n.createTime,'MM-dd')}">11-01</span>
+                </a>
+            </div>
+            <a th:href="@{/notice}" style="display:inline-block;margin-top:14px;font-size:14px">查看全部公告 →</a>
+        </section>
+        <section class="card" style="background:linear-gradient(135deg,#fff 0%,#FFF9E4 100%)">
+            <h3 class="card-title">🤖 有疑问？问问智能助手</h3>
+            <p style="color:var(--muted);margin-bottom:14px">预约规则、签到方法、积分说明……常见问题秒级解答。</p>
+            <div th:each="q,st : ${hotQuestions}" th:if="${st.index < 4}" style="padding:7px 0;font-size:14px">
+                <a th:href="@{/qa}" th:text="'• ' + ${q.question}">常见问题</a>
+            </div>
+            <a class="btn btn-yellow" style="margin-top:14px" th:href="@{/qa}">开始提问 →</a>
+        </section>
+    </div>
+
+    <!-- 推荐内容 -->
+    <h2 class="section-title">为你推荐 · 优质学习内容</h2>
+    <section class="grid grid-4">
+        <a class="card post-card card-hover" th:each="c : ${recommends}" th:href="@{/content/{id}(id=${c.id})}">
+            <div><span class="post-tag" th:text="${c.category}">分类</span></div>
+            <div class="post-title" th:text="${c.title}">标题</div>
+            <div class="post-summary" th:text="${c.summary}">摘要</div>
+            <div class="post-meta">
+                <span th:text="${c.viewCount}">0</span>
+                <span th:text="${c.likeCount}">0</span>
+                <span style="color:var(--green);font-weight:700" th:text="'评分 ' + ${c.qualityScore}">评分 90</span>
+            </div>
+        </a>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

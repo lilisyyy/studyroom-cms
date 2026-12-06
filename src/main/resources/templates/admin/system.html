@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('系统管理')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">系统管理</div>
+    <div class="page-sub">用户账号、自习室与公告的统一管理</div>
+    <div class="flex" style="align-items:flex-start;gap:20px">
+        <div th:replace="~{fragments/admin-nav :: side}"></div>
+
+        <div style="flex:1;min-width:0">
+            <section class="card">
+                <h3 class="card-title">👥 用户管理</h3>
+                <div class="table-wrap" style="box-shadow:none;padding:0">
+                    <table>
+                        <thead><tr><th>ID</th><th>账号</th><th>姓名</th><th>角色</th><th>积分</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td th:text="${u.id}">1</td>
+                            <td th:text="${u.username}">user</td>
+                            <td th:text="${u.realName ?: '-'}">姓名</td>
+                            <td th:text="${u.role == 'ADMIN' ? '管理员' : '普通用户'}">用户</td>
+                            <td th:text="${u.points}">0</td>
+                            <td><span class="badge" th:classappend="${u.status == 1 ? 'badge-green' : 'badge-red'}"
+                                      th:text="${u.status == 1 ? '正常' : '禁用'}">正常</span></td>
+                            <td><button class="btn btn-sm" th:classappend="${u.status == 1 ? 'btn-danger' : 'btn-primary'}"
+                                        th:attr="data-id=${u.id},data-status=${u.status == 1 ? 0 : 1}"
+                                        onclick="toggleUser(this.dataset.id,this.dataset.status)"
+                                        th:text="${u.status == 1 ? '禁用' : '启用'}">禁用</button></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" style="margin-top:20px">
+                <h3 class="card-title">🏫 自习室管理</h3>
+                <div class="table-wrap" style="box-shadow:none;padding:0">
+                    <table>
+                        <thead><tr><th>ID</th><th>名称</th><th>位置</th><th>座位</th><th>价格/时</th><th>评分</th><th>状态</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${rooms}">
+                            <td th:text="${r.id}">1</td><td th:text="${r.name}">名称</td>
+                            <td th:text="${r.location}">位置</td><td th:text="${r.capacity}">20</td>
+                            <td th:text="'¥' + ${r.pricePerHour}">¥3</td><td th:text="${r.rating}">5.0</td>
+                            <td><span class="badge" th:classappend="${r.status == 1 ? 'badge-green' : 'badge-red'}"
+                                      th:text="${r.status == 1 ? '开放' : '维护'}">开放</span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" style="margin-top:20px">
+                <div class="flex-between">
+                    <h3 class="card-title" style="margin:0">📢 公告管理</h3>
+                    <button class="btn btn-sm btn-primary" onclick="document.getElementById('noticeForm').style.display='block'">+ 发布公告</button>
+                </div>
+                <div id="noticeForm" style="display:none;background:#FAF7EC;padding:16px;border-radius:12px;margin:14px 0">
+                    <input class="form-control" id="nTitle" placeholder="公告标题" style="margin-bottom:10px">
+                    <textarea class="form-control" id="nContent" placeholder="公告内容" style="margin-bottom:10px"></textarea>
+                    <div class="flex">
+                        <select class="form-control" id="nType" style="width:160px">
+                            <option>系统通知</option><option>运行公告</option><option>管理规定</option><option>活动通知</option>
+                        </select>
+                        <label style="font-size:14px"><input type="checkbox" id="nTop"> 置顶</label>
+                        <button class="btn btn-primary" onclick="addNotice()">发布</button>
+                    </div>
+                </div>
+                <div class="table-wrap" style="box-shadow:none;padding:0;margin-top:14px">
+                    <table>
+                        <thead><tr><th>ID</th><th>标题</th><th>类型</th><th>浏览</th><th>操作</th></tr></thead>
+                        <tbody>
+                        <tr th:each="n : ${notices}">
+                            <td th:text="${n.id}">1</td><td th:text="${n.title}">标题</td>
+                            <td th:text="${n.type}">通知</td><td th:text="${n.viewCount}">0</td>
+                            <td><button class="btn btn-sm btn-danger" th:attr="data-id=${n.id}" onclick="delNotice(this.dataset.id)">删除</button></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script>
+async function toggleUser(id,status){
+    try{ await SR.post('/api/admin/user/status/'+id,{status:status}); SR.notify('状态已更新','success'); location.reload(); }
+    catch(e){ SR.notify(e.message,'error'); }
+}
+async function addNotice(){
+    try{ await SR.post('/api/admin/notice/add',{
+        title:document.getElementById('nTitle').value,content:document.getElementById('nContent').value,
+        type:document.getElementById('nType').value,topFlag:document.getElementById('nTop').checked?1:0});
+        SR.notify('公告发布成功','success'); location.reload(); }
+    catch(e){ SR.notify(e.message,'error'); }
+}
+async function delNotice(id){
+    if(!confirm('确定删除该公告？')) return;
+    try{ await SR.post('/api/admin/notice/delete/'+id); SR.notify('已删除','success'); location.reload(); }
+    catch(e){ SR.notify(e.message,'error'); }
+}
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

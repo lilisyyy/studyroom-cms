@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('我的内容')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="flex-between">
+        <div><div class="page-title">我的内容</div><div class="page-sub">查看你发布的内容与审核状态</div></div>
+        <a class="btn btn-yellow" th:href="@{/content/publish}">✍ 发布新内容</a>
+    </div>
+
+    <div class="grid grid-2">
+        <a class="card card-hover" th:each="c : ${list}" th:href="@{/content/{id}(id=${c.id})}" style="display:block">
+            <div class="flex-between">
+                <span class="post-tag" th:text="${c.category}">分类</span>
+                <span class="badge" th:classappend="${c.status == 'PUBLISHED' ? 'badge-green' : (c.status == 'PENDING' ? 'badge-yellow' : 'badge-red')}"
+                      th:text="${c.status == 'PUBLISHED' ? '已发布' : (c.status == 'PENDING' ? '审核中' : '已驳回')}">状态</span>
+            </div>
+            <div class="post-title" th:text="${c.title}">标题</div>
+            <div class="post-summary" th:text="${c.reason ?: c.summary}">说明</div>
+            <div class="post-meta">
+                <span th:text="'质量 ' + ${c.qualityScore}">质量</span>
+                <span th:text="${c.viewCount}">0</span>
+                <span th:text="${c.likeCount}">0</span>
+                <span th:text="${#temporals.format(c.createTime,'MM-dd HH:mm')}">时间</span>
+            </div>
+        </a>
+    </div>
+    <div th:if="${#lists.isEmpty(list)}" class="card" style="text-align:center;color:var(--muted);padding:50px">
+        还没有发布内容，<a th:href="@{/content/publish}">去分享第一篇吧 →</a>
+    </div>
+</main>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

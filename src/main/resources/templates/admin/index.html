@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('管理控制台')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">管理控制台</div>
+    <div class="page-sub">内容审核、评论预警、预约与系统数据集中管理</div>
+
+    <div class="flex" style="align-items:flex-start;gap:20px">
+        <div th:replace="~{fragments/admin-nav :: side}"></div>
+
+        <div style="flex:1;min-width:0">
+            <div class="grid grid-3">
+                <a class="card card-hover" th:href="@{/admin/content}" style="display:block">
+                    <div style="font-size:32px">📝</div>
+                    <div style="font-size:30px;font-weight:800;color:var(--blue)" th:text="${#lists.size(pending)}">0</div>
+                    <div style="color:var(--muted)">待审核内容</div>
+                </a>
+                <a class="card card-hover" th:href="@{/admin/comments}" style="display:block">
+                    <div style="font-size:32px">⚠️</div>
+                    <div style="font-size:30px;font-weight:800;color:var(--red)" th:text="${#lists.size(warnings)}">0</div>
+                    <div style="color:var(--muted)">评论预警</div>
+                </a>
+                <a class="card card-hover" th:href="@{/dashboard}" style="display:block">
+                    <div style="font-size:32px">📈</div>
+                    <div style="font-size:30px;font-weight:800;color:var(--green)">可视化</div>
+                    <div style="color:var(--muted)">数据大屏入口</div>
+                </a>
+            </div>
+
+            <div class="card" style="margin-top:20px">
+                <h3 class="card-title">待审核内容</h3>
+                <div th:each="c : ${pending}" th:if="${#lists.size(pending) > 0}"
+                     style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)">
+                    <span class="badge badge-yellow" th:text="${c.category}">分类</span>
+                    <a style="flex:1" th:href="@{/content/{id}(id=${c.id})}" th:text="${c.title}">标题</a>
+                    <span style="color:var(--muted);font-size:13px" th:text="'质量 ' + ${c.qualityScore}">质量</span>
+                </div>
+                <div th:if="${#lists.isEmpty(pending)}" style="color:var(--muted);padding:20px;text-align:center">暂无待审核内容</div>
+            </div>
+
+            <div class="card" style="margin-top:20px">
+                <h3 class="card-title">评论预警队列</h3>
+                <div th:each="c : ${warnings}" th:if="${#lists.size(warnings) > 0}"
+                     style="padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px">
+                    <span class="badge badge-red" th:text="'等级' + ${c.sensitiveLevel}">等级</span>
+                    <span th:text="${c.content}">内容</span>
+                    <div style="color:var(--muted);font-size:12px" th:text="${c.warningReason}">原因</div>
+                </div>
+                <div th:if="${#lists.isEmpty(warnings)}" style="color:var(--muted);padding:20px;text-align:center">暂无预警评论</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

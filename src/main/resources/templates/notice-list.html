@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('公告通知')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container-narrow">
+    <div class="page-title">公告通知</div>
+    <div class="page-sub">系统运行、自习室管理与社区规范的最新消息</div>
+
+    <div class="card">
+        <a th:each="n : ${notices}" th:href="@{/notice/{id}(id=${n.id})}"
+           style="display:flex;align-items:center;gap:14px;padding:16px 6px;border-bottom:1px dashed var(--line);color:var(--ink)">
+            <span class="badge" th:classappend="${n.topFlag == 1} ? 'badge-yellow' : 'badge-blue'" th:text="${n.type}">通知</span>
+            <span style="flex:1;font-weight:600" th:text="${n.title}">标题</span>
+            <span th:if="${n.topFlag == 1}" class="badge badge-red">置顶</span>
+            <span style="color:var(--muted);font-size:13px" th:text="${#temporals.format(n.createTime,'yyyy-MM-dd')}">日期</span>
+        </a>
+    </div>
+</main>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

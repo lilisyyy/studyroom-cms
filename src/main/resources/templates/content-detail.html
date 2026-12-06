@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/common :: head('内容详情')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <p style="margin-bottom:16px"><a th:href="@{/content}">← 返回学习社区</a></p>
+
+    <div class="grid" style="grid-template-columns:1fr 300px;align-items:start">
+        <div>
+            <article class="card">
+                <div class="flex-between" style="margin-bottom:14px">
+                    <div>
+                        <span class="post-tag" th:text="${content.category}">分类</span>
+                        <span class="badge badge-green" style="margin-left:8px" th:text="'质量评分 ' + ${content.qualityScore}">质量评分</span>
+                    </div>
+                    <span style="color:var(--muted);font-size:13px" th:text="${#temporals.format(content.createTime,'yyyy-MM-dd HH:mm')}">时间</span>
+                </div>
+                <h1 style="font-size:28px;color:var(--blue-dark);margin-bottom:10px" th:text="${content.title}">标题</h1>
+                <p style="color:var(--muted);margin-bottom:20px" th:text="${content.summary}">摘要</p>
+                <div class="flex" style="border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:12px 0;margin-bottom:22px;font-size:14px;color:var(--muted)">
+                    <span class="avatar" style="width:30px;height:30px" th:text="${#strings.substring(author.realName == null ? author.username : author.realName,0,1)}">作</span>
+                    <b style="color:var(--ink)" th:text="${author.realName == null ? author.username : author.realName}">作者</b>
+                    <span th:text="'👁 ' + ${content.viewCount}">👁 0</span>
+                    <span id="likeCount" th:text="'❤ ' + ${content.likeCount}">❤ 0</span>
+                    <span th:text="'💬 ' + ${content.commentCount}">💬 0</span>
+                    <span class="spacer"></span>
+                    <span th:if="${content.tags}" th:text="${content.tags}">标签</span>
+                </div>
+                <div style="white-space:pre-wrap;line-height:2;font-size:15.5px" th:text="${content.content}">正文</div>
+
+                <div class="flex" style="margin-top:30px;gap:12px">
+                    <button class="btn btn-yellow" id="likeBtn">❤ 点赞</button>
+                    <button class="btn btn-ghost" id="favBtn">⭐ 收藏（优化推荐）</button>
+                    <span id="loginHint" sec:authorize="isAnonymous()" style="color:var(--muted);font-size:13px">登录后可与内容互动</span>
+                </div>
+            </article>
+
+            <!-- 质量评分明细 -->
+            <section class="card" style="margin-top:20px">
+                <h3 class="card-title">📊 智能质量评分明细</h3>
+                <p style="color:var(--muted);font-size:14px;margin-bottom:16px">
+                    系统从八个维度自动评估内容质量，综合得分 <b style="color:var(--green)" th:text="${content.qualityScore}">90</b> 分。
+                </p>
+                <div th:each="e : ${qualityDetail}" style="margin-bottom:10px">
+                    <div class="flex-between" style="font-size:13px;margin-bottom:4px">
+                        <span th:text="${e.key}">维度</span>
+                        <span th:text="${e.value} + ' 分'">10 分</span>
+                    </div>
+                    <div style="height:7px;background:#EEF1F3;border-radius:5px;overflow:hidden">
+                        <div th:style="'height:100%;background:var(--blue);width:' + ${e.value} + '%'"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 评论 -->
+            <section class="card" style="margin-top:20px">
+                <h3 class="card-title">💬 评论 <span class="badge badge-blue" th:text="${#lists.size(comments)}">0</span></h3>
+
+                <div sec:authorize="isAuthenticated()" style="margin-bottom:22px">
+                    <textarea class="form-control" id="commentText" placeholder="写下你的看法，系统会智能检测敏感词与情感倾向..."></textarea>
+                    <div class="flex-between" style="margin-top:10px">
+                        <span style="font-size:12px;color:var(--muted)">含敏感词或强烈负面情感的评论将进入审核队列</span>
+                        <button class="btn btn-primary" id="commentBtn">发表评论</button>
+                    </div>
+                </div>
+                <div sec:authorize="isAnonymous()" class="alert alert-info">
+                    <a th:href="@{/login}">登录</a> 后即可发表评论
+                </div>
+
+                <div th:each="c : ${comments}" style="border-top:1px dashed var(--line);padding:14px 0">
+                    <div class="flex" style="font-size:13px;margin-bottom:6px">
+                        <b th:text="${userMap[c.userId]}">用户</b>
+                        <span class="badge" th:classappend="${c.sentimentLabel == '正向' ? 'badge-green' : (c.sentimentLabel == '负向' ? 'badge-red' : 'badge-gray')}"
+                              th:text="${c.sentimentLabel}">中性</span>
+                        <span class="spacer"></span>
+                        <span style="color:var(--muted)" th:text="${#temporals.format(c.createTime,'MM-dd HH:mm')}">时间</span>
+                    </div>
+                    <div th:text="${c.content}">评论内容</div>
+                </div>
+                <div th:if="${#lists.isEmpty(comments)}" style="color:var(--muted);text-align:center;padding:24px">还没有评论，来抢沙发吧～</div>
+            </section>
+        </div>
+
+        <!-- 侧边栏推荐 -->
+        <aside>
+            <div class="card">
+                <h3 class="card-title">🔍 猜你喜欢</h3>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:10px">基于标签相似度与协同过滤智能推荐</p>
+                <div th:each="c : ${similar}" class="rank-item">
+                    <span class="rank-num">•</span>
+                    <a class="rank-text" th:href="@{/content/{id}(id=${c.id})}" th:text="${c.title}">标题</a>
+                </div>
+            </div>
+            <div class="card" style="margin-top:18px;background:linear-gradient(135deg,#fff,#FFF9E4)">
+                <h3 class="card-title">🤖 智能小提示</h3>
+                <p style="font-size:14px;color:var(--muted)">
+                    收藏喜欢的内容，推荐算法会越来越懂你。有任何系统问题，欢迎使用<a th:href="@{/qa}">智能问答</a>。
+                </p>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+// app.js 通过 defer 加载，需等 DOMContentLoaded 后再使用 SR，否则 SR 未定义
+// 会导致本段脚本整体报错、点赞/评论/收藏按钮事件全部无法绑定。
+document.addEventListener('DOMContentLoaded', function(){
+  const CID = /*[[${content.id}]]*/ 0;
+  const likeBtn = document.getElementById('likeBtn');
+  function renderLikeState(liked){
+    likeBtn.textContent = liked ? '❤ 已点赞' : '❤ 点赞';
+    likeBtn.classList.toggle('btn-yellow', !liked);
+    likeBtn.classList.toggle('btn-ghost', liked);
+    likeBtn.disabled = !!liked;
+  }
+  // 未登录时不查询已赞状态；已登录则回显
+  if (!document.getElementById('loginHint')){
+    SR.get('/api/content/liked/'+CID).then(liked=>renderLikeState(liked)).catch(()=>{});
+  }
+  likeBtn.onclick = async ()=>{
+    if (document.getElementById('loginHint')){
+      SR.notify('请先登录后再点赞','warn');
+      setTimeout(()=>location.href='/login',600);
+      return;
+    }
+    try{
+      const data = await SR.post('/api/content/like/'+CID);
+      if (data && typeof data.count === 'number') document.getElementById('likeCount').textContent = '❤ ' + data.count;
+      if (data && data.liked){ renderLikeState(true); SR.notify('感谢点赞！','success'); }
+      else SR.notify('你已经点赞过了','info');
+    }catch(e){ SR.notify(e.message,'error'); }
+  };
+  const favBtn = document.getElementById('favBtn');
+  if (favBtn) favBtn.onclick = async ()=>{
+    try{ const msg = await SR.post('/api/content/favorite/'+CID); SR.notify(msg || '收藏成功，推荐已更新','success'); }
+    catch(e){ SR.notify(e.message,'error'); }
+  };
+  const commentBtn = document.getElementById('commentBtn');
+  if (commentBtn) commentBtn.onclick = async ()=>{
+    const el=document.getElementById('commentText'); const text=el.value.trim();
+    if(!text){ SR.notify('请输入评论内容','warn'); return; }
+    try{
+      // 直接读取后端 Result.msg：命中敏感词或强烈负面情感时后端返回"需审核后展示"
+      const body = new URLSearchParams({contentId:String(CID),content:text,parentId:'0'});
+      const resp = await fetch('/api/comment/add',{method:'POST',body:body,credentials:'same-origin'});
+      const json = await resp.json();
+      if (json.code !== 200) { SR.notify(json.msg || '发表失败','error'); return; }
+      const needReview = !!(json.data && json.data.status === 0);
+      // 待审核时停留久一点，方便看到并截图"需审核后展示"提示
+      SR.notify(json.msg || (needReview?'评论已提交，需审核后展示':'评论发表成功'), needReview?'warn':'success');
+      setTimeout(()=>location.reload(), needReview?4000:1200);
+    }catch(e){ SR.notify(e.message,'error'); }
+  };
+});
+/*]]>*/
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

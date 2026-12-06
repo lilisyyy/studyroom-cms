@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('学习社区')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="flex-between">
+        <div>
+            <div class="page-title">学习社区</div>
+            <div class="page-sub">经验分享、学习笔记、考研交流 —— 每一篇内容都经过智能质量评分</div>
+        </div>
+        <a class="btn btn-yellow" sec:authorize="isAuthenticated()" th:href="@{/content/publish}">✍ 发布内容</a>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 280px;align-items:start">
+        <div>
+            <!-- 搜索与分类 -->
+            <form class="card" th:action="@{/content}" method="get" style="margin-bottom:20px">
+                <div class="flex">
+                    <input class="form-control" name="keyword" th:value="${keyword}" placeholder="搜索标题、标签或关键词...">
+                    <select class="form-control" name="category" style="width:150px">
+                        <option value="">全部分类</option>
+                        <option th:each="c : ${categories}"
+                                th:value="${c}" th:text="${c}" th:selected="${c == category}">分类</option>
+                    </select>
+                    <button class="btn btn-primary" type="submit">搜索</button>
+                </div>
+            </form>
+
+            <!-- 内容列表 -->
+            <div class="grid grid-2">
+                <a class="card post-card card-hover" th:each="c : ${page.records}" th:href="@{/content/{id}(id=${c.id})}">
+                    <div class="flex-between">
+                        <span class="post-tag" th:text="${c.category}">分类</span>
+                        <span class="badge badge-green" th:text="'质量 ' + ${c.qualityScore}">质量 90</span>
+                    </div>
+                    <div class="post-title" th:text="${c.title}">标题</div>
+                    <div class="post-summary" th:text="${c.summary}">摘要</div>
+                    <div class="post-meta">
+                        <span th:text="'👁 ' + ${c.viewCount}">👁 0</span>
+                        <span th:text="'❤ ' + ${c.likeCount}">❤ 0</span>
+                        <span th:text="'💬 ' + ${c.commentCount}">💬 0</span>
+                        <span class="spacer"></span>
+                        <span th:text="${#temporals.format(c.createTime,'MM-dd')}">11-01</span>
+                    </div>
+                </a>
+            </div>
+
+            <div th:if="${page.records.isEmpty()}" class="card" style="text-align:center;color:var(--muted);padding:50px">
+                没有找到相关内容，换个关键词试试吧～
+            </div>
+
+            <!-- 分页 -->
+            <div class="flex" style="justify-content:center;margin-top:28px" th:if="${page.pages > 1}">
+                <a class="btn btn-sm btn-ghost" th:if="${page.current > 1}"
+                   th:href="@{/content(page=${page.current-1},keyword=${keyword},category=${category})}">上一页</a>
+                <span style="padding:6px 14px;color:var(--muted)" th:text="${page.current} + ' / ' + ${page.pages}">1 / 2</span>
+                <a class="btn btn-sm btn-ghost" th:if="${page.current < page.pages}"
+                   th:href="@{/content(page=${page.current+1},keyword=${keyword},category=${category})}">下一页</a>
+            </div>
+        </div>
+
+        <!-- 侧边栏 -->
+        <aside>
+            <div class="card">
+                <h3 class="card-title">🔥 高分内容推荐</h3>
+                <div th:each="c,st : ${recommends}" class="rank-item">
+                    <span class="rank-num" th:classappend="${st.index < 3} ? 'top'" th:text="${st.index+1}">1</span>
+                    <a class="rank-text" th:href="@{/content/{id}(id=${c.id})}" th:text="${c.title}">标题</a>
+                    <span class="rank-value" th:text="${c.qualityScore}">90</span>
+                </div>
+            </div>
+            <div class="card" style="margin-top:18px;background:var(--yellow-light)">
+                <h3 class="card-title">💡 智能审核说明</h3>
+                <p style="font-size:14px;color:#8A6B12">
+                    发布内容将自动进行 <b>敏感词分级检测</b> 与 <b>质量评分</b>，高质量内容自动发布，风险内容进入人工审核队列。
+                </p>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="side" style="width:220px;flex:none">
+    <div class="card" style="padding:14px;position:sticky;top:86px">
+        <div style="font-weight:800;color:var(--blue-dark);padding:8px 10px 14px;border-bottom:1px dashed var(--line);margin-bottom:10px">
+            ⚙️ 管理后台
+        </div>
+        <a th:href="@{/admin}" style="display:block;padding:10px 12px;border-radius:9px">📊 控制台</a>
+        <a th:href="@{/admin/content}" style="display:block;padding:10px 12px;border-radius:9px">📝 内容审核</a>
+        <a th:href="@{/admin/comments}" style="display:block;padding:10px 12px;border-radius:9px">⚠️ 评论预警</a>
+        <a th:href="@{/admin/reservations}" style="display:block;padding:10px 12px;border-radius:9px">🎫 预约管理</a>
+        <a th:href="@{/admin/words}" style="display:block;padding:10px 12px;border-radius:9px">🚫 敏感词库</a>
+        <a th:href="@{/admin/system}" style="display:block;padding:10px 12px;border-radius:9px">🛠️ 系统管理</a>
+        <a th:href="@{/dashboard}" style="display:block;padding:10px 12px;border-radius:9px">📈 数据可视化大屏</a>
+        <a th:href="@{/index}" style="display:block;padding:10px 12px;border-radius:9px;margin-top:6px">← 返回前台</a>
+    </div>
+</aside>
+</body>
+</html>

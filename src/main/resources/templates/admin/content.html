@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('内容审核')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">内容审核</div>
+    <div class="page-sub">管理社区内容的发布状态，查看智能评分与审核建议</div>
+    <div class="flex" style="align-items:flex-start;gap:20px">
+        <div th:replace="~{fragments/admin-nav :: side}"></div>
+        <div style="flex:1;min-width:0" class="table-wrap">
+            <table>
+                <thead><tr><th>ID</th><th>标题</th><th>作者</th><th>分类</th><th>质量评分</th><th>状态</th><th>审核说明</th><th>操作</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${list}">
+                    <td th:text="${c.id}">1</td>
+                    <td style="max-width:220px"><a th:href="@{/content/{id}(id=${c.id})}" th:text="${c.title}">标题</a></td>
+                    <td th:text="${userMap[c.userId]}">作者</td>
+                    <td th:text="${c.category}">分类</td>
+                    <td><b style="color:var(--green)" th:text="${c.qualityScore}">90</b></td>
+                    <td>
+                        <span class="badge" th:classappend="${c.status == 'PUBLISHED' ? 'badge-green' : (c.status == 'PENDING' ? 'badge-yellow' : 'badge-red')}"
+                              th:text="${c.status == 'PUBLISHED' ? '已发布' : (c.status == 'PENDING' ? '待审核' : '已驳回')}">状态</span>
+                    </td>
+                    <td style="max-width:200px;color:var(--muted);font-size:12px" th:text="${c.reason ?: '-'}">说明</td>
+                    <td style="white-space:nowrap">
+                        <button class="btn btn-sm btn-primary" th:if="${c.status != 'PUBLISHED'}"
+                                th:attr="data-id=${c.id}" onclick="audit(this.dataset.id,true)">通过</button>
+                        <button class="btn btn-sm btn-danger" th:if="${c.status != 'REJECTED'}"
+                                th:attr="data-id=${c.id}" onclick="audit(this.dataset.id,false)">驳回</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+async function audit(id,pass){
+    const reason = pass ? '管理员审核通过' : prompt('请输入驳回原因：','内容不符合社区规范');
+    if(reason===null) return;
+    try{ const msg=await SR.post('/api/content/audit/'+id,{pass:pass,reason:reason});
+        SR.notify(msg||'操作成功','success'); setTimeout(()=>location.reload(),800); }
+    catch(e){ SR.notify(e.message,'error'); }
+}
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

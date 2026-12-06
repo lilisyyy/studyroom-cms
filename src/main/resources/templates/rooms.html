@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('自习室')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">自习室一览</div>
+    <div class="page-sub">选择适合你的学习空间，在线选座，安心专注</div>
+
+    <div class="grid grid-2">
+        <div class="card room-card card-hover" th:each="room,st : ${rooms}">
+            <div class="room-cover" style="height:170px">
+                <span th:text="${#strings.contains(room.name,'咖啡') ? '☕' : (#strings.contains(room.name,'夜读') ? '🌙' : (st.index == 0 ? '📖' : '🎓'))}">📖</span>
+            </div>
+            <div class="room-body">
+                <div class="flex-between">
+                    <div class="card-title" th:text="${room.name}">自习室</div>
+                    <span class="badge" th:classappend="${room.status == 1} ? 'badge-green' : 'badge-red'"
+                          th:text="${room.status == 1 ? '开放中' : '维护中'}">开放中</span>
+                </div>
+                <div class="room-meta">
+                    <span>📍 <span th:text="${room.location}">位置</span> · <span th:text="${room.floor}">3F</span></span>
+                    <span>💺 <span th:text="${room.capacity}">20</span> 个座位</span>
+                    <span>🕐 <span th:text="${room.openTime}">07:00</span>-<span th:text="${room.closeTime}">23:00</span></span>
+                </div>
+                <p class="room-desc" th:text="${room.description}">简介</p>
+                <div class="flex-between" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">
+                    <div>
+                        <span style="color:var(--orange);font-weight:700" th:text="'⭐ ' + ${room.rating}">⭐ 5.0</span>
+                        <span style="color:var(--muted);margin-left:12px" th:text="'¥' + ${room.pricePerHour} + '/小时'">¥3/小时</span>
+                    </div>
+                    <a class="btn btn-primary" th:href="@{/room/{id}(id=${room.id})}">查看座位 →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

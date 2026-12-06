@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' - 自习室预约服务系统'">自习室预约服务系统</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<header class="site-header" th:fragment="nav">
+    <div class="nav-wrap">
+        <a class="brand" th:href="@{/index}">
+            <span class="brand-icon">📖</span><span>自习室预约服务</span>
+        </a>
+        <nav class="nav-menu">
+            <a th:href="@{/index}">首页</a>
+            <a th:href="@{/rooms}">自习室</a>
+            <a th:href="@{/content}">学习社区</a>
+            <a th:href="@{/qa}">智能问答</a>
+            <a th:href="@{/notice}">公告</a>
+            <a th:href="@{/my/reservations}" sec:authorize="isAuthenticated()">我的预约</a>
+            <a th:href="@{/dashboard}" sec:authorize="hasRole('ADMIN')">数据大屏</a>
+            <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">管理后台</a>
+        </nav>
+        <div class="nav-user" sec:authorize="isAnonymous()">
+            <a class="btn-login" th:href="@{/login}">登录</a>
+            <a class="btn-register" th:href="@{/register}">注册</a>
+        </div>
+        <div class="nav-user" sec:authorize="isAuthenticated()">
+            <span class="avatar" th:text="${#strings.substring(#authentication.name,0,1)}">U</span>
+            <span sec:authentication="name">用户</span>
+            <form th:action="@{/logout}" method="post" style="margin:0">
+                <button class="btn btn-sm btn-ghost" type="submit">退出</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<footer class="site-footer" th:fragment="footer">
+    <div>自习室预约服务系统 · 让每一分钟的学习都有价值</div>
+    <div style="margin-top:6px">Spring Boot + Thymeleaf + Spring Security + Redis + MySQL · 智能内容管理系统</div>
+</footer>
+
+</body>
+</html>

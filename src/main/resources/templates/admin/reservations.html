@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('预约管理')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">预约管理</div>
+    <div class="page-sub">查看全部预约记录与状态分布</div>
+    <div class="flex" style="align-items:flex-start;gap:20px">
+        <div th:replace="~{fragments/admin-nav :: side}"></div>
+        <div style="flex:1;min-width:0" class="table-wrap">
+            <table>
+                <thead><tr><th>ID</th><th>用户</th><th>自习室</th><th>日期</th><th>时段</th><th>费用</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${list}">
+                    <td th:text="${r.id}">1</td>
+                    <td th:text="${userMap[r.userId]}">用户</td>
+                    <td th:text="${roomMap[r.roomId]}">自习室</td>
+                    <td th:text="${r.reserveDate}">日期</td>
+                    <td th:text="${r.startTime} + ' - ' + ${r.endTime}">时段</td>
+                    <td th:text="'¥' + ${r.fee}">¥0</td>
+                    <td><span class="badge" th:classappend="${r.status == 'PENDING' ? 'badge-yellow' : (r.status == 'CANCELLED' || r.status == 'TIMEOUT' ? 'badge-red' : 'badge-green')}"
+                              th:text="${r.status}">PENDING</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" th:if="${r.status == 'PENDING'}"
+                                th:attr="data-id=${r.id}" onclick="cancel(this.dataset.id)">取消</button>
+                        <span th:if="${r.status != 'PENDING'}" style="color:var(--muted)">—</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<script>
+async function cancel(id){
+    if(!confirm('确定取消该预约？')) return;
+    try{ await SR.post('/api/reservation/cancel/'+id); SR.notify('已取消','success'); location.reload(); }
+    catch(e){ SR.notify(e.message,'error'); }
+}
+</script>
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

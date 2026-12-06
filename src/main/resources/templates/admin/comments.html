@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('评论预警')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">评论预警管理</div>
+    <div class="page-sub">敏感词分级检测 + 情感分析双重预警，人工复核后决定放行或隐藏</div>
+    <div class="flex" style="align-items:flex-start;gap:20px">
+        <div th:replace="~{fragments/admin-nav :: side}"></div>
+        <div style="flex:1;min-width:0" class="table-wrap">
+            <table>
+                <thead><tr><th>ID</th><th>用户</th><th>评论内容</th><th>敏感等级</th><th>情感</th><th>状态</th><th>预警原因</th><th>操作</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${list}">
+                    <td th:text="${c.id}">1</td>
+                    <td th:text="${userMap[c.userId]}">用户</td>
+                    <td style="max-width:240px" th:text="${c.content}">内容</td>
+                    <td><span class="badge" th:classappend="${c.sensitiveLevel >= 2 ? 'badge-red' : (c.sensitiveLevel == 1 ? 'badge-yellow' : 'badge-gray')}"
+                              th:text="${c.sensitiveLevel == 0 ? '无' : (c.sensitiveLevel == 1 ? '轻微' : (c.sensitiveLevel == 2 ? '中等' : '严重'))}">无</span></td>
+                    <td><span class="badge" th:classappend="${c.sentimentLabel == '正向' ? 'badge-green' : (c.sentimentLabel == '负向' ? 'badge-red' : 'badge-gray')}"
+                              th:text="${c.sentimentLabel}">中性</span></td>
+                    <td><span class="badge" th:classappend="${c.status == 1 ? 'badge-green' : 'badge-red'}"
+                              th:text="${c.status == 1 ? '正常' : '预警隐藏'}">正常</span></td>
+                    <td style="max-width:250px;color:var(--muted);font-size:12px" th:text="${c.warningReason ?: '-'}">原因</td>
+                    <td style="white-space:nowrap">
+                        <button class="btn btn-sm btn-primary" th:if="${c.status != 1}"
+                                th:attr="data-id=${c.id}" onclick="setStatus(this.dataset.id,1)">放行</button>
+                        <button class="btn btn-sm btn-danger" th:if="${c.status != 0}"
+                                th:attr="data-id=${c.id}" onclick="setStatus(this.dataset.id,0)">隐藏</button>
+                        <button class="btn btn-sm btn-danger" th:attr="data-id=${c.id}" onclick="del(this.dataset.id)">删除</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+async function setStatus(id,status){
+    try{ const msg=await SR.post('/api/comment/status/'+id,{status:status});
+        SR.notify(msg||'操作成功','success'); setTimeout(()=>location.reload(),700); }
+    catch(e){ SR.notify(e.message,'error'); }
+}
+async function del(id){
+    if(!confirm('确定删除该评论？')) return;
+    try{ await SR.post('/api/comment/delete/'+id); SR.notify('已删除','success'); location.reload(); }
+    catch(e){ SR.notify(e.message,'error'); }
+}
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('敏感词库')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">敏感词库管理</div>
+    <div class="page-sub">基于 DFA 自动机的分级敏感词检测，词库缓存于 Redis，修改后即时生效</div>
+    <div class="flex" style="align-items:flex-start;gap:20px">
+        <div th:replace="~{fragments/admin-nav :: side}"></div>
+
+        <div style="flex:1;min-width:0">
+            <div class="grid grid-2">
+                <section class="card">
+                    <h3 class="card-title">新增敏感词</h3>
+                    <div class="form-group"><label class="form-label">敏感词</label><input class="form-control" id="word" placeholder="输入要拦截的词"></div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">级别</label>
+                            <select class="form-control" id="level">
+                                <option value="1">1 - 轻微（提示）</option>
+                                <option value="2" selected>2 - 中等（预警）</option>
+                                <option value="3">3 - 严重（拦截）</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">分类</label>
+                            <select class="form-control" id="category">
+                                <option>辱骂</option><option>广告</option><option>违法</option><option>低俗</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-block" id="addBtn">添加并刷新词库</button>
+                    <div style="margin-top:14px;font-size:13px;color:var(--muted)">
+                        当前词库共 <b id="wordCount" th:text="${stats}">0</b> 个敏感词
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h3 class="card-title">🔍 实时检测测试</h3>
+                    <textarea class="form-control" id="testText" placeholder="输入一段文本，测试敏感词检测结果..."></textarea>
+                    <button class="btn btn-yellow" style="margin-top:12px" id="testBtn">开始检测</button>
+                    <div id="testResult" style="margin-top:16px;font-size:14px;color:var(--muted)">检测结果将显示在这里</div>
+                </section>
+            </div>
+
+            <section class="card" style="margin-top:20px">
+                <h3 class="card-title">词库列表</h3>
+                <div class="table-wrap" style="box-shadow:none;padding:0">
+                    <table>
+                        <thead><tr><th>词条</th><th>级别</th><th>分类</th></tr></thead>
+                        <tbody id="wordList"><tr><td colspan="3" style="color:var(--muted)">加载中...</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script>
+async function loadWords(){
+    try{
+        const list=await SR.get('/api/admin/words/list');
+        document.getElementById('wordCount').textContent=list.length;
+        document.getElementById('wordList').innerHTML=list.map(w=>
+            '<tr><td>'+SR.escapeHtml(w.word)+'</td><td><span class="badge '+(
+            w.level===3?'badge-red':w.level===2?'badge-yellow':'badge-gray')+'">'+w.level+'</span></td><td>'+
+            SR.escapeHtml(w.category||'-')+'</td></tr>').join('') || '<tr><td colspan="3">暂无数据</td></tr>';
+    }catch(e){ SR.notify(e.message,'error'); }
+}
+loadWords();
+
+document.getElementById('addBtn').onclick=async ()=>{
+    const word=document.getElementById('word').value.trim();
+    if(!word){ SR.notify('请输入敏感词','warn'); return; }
+    try{
+        const msg=await SR.post('/api/admin/words/add',{
+            word:word,level:document.getElementById('level').value,category:document.getElementById('category').value});
+        SR.notify(msg||'添加成功','success'); document.getElementById('word').value=''; loadWords();
+    }catch(e){ SR.notify(e.message,'error'); }
+};
+document.getElementById('testBtn').onclick=async ()=>{
+    const text=document.getElementById('testText').value;
+    if(!text){ SR.notify('请输入测试文本','warn'); return; }
+    try{
+        const r=await SR.post('/api/admin/words/check',{text:text});
+        document.getElementById('testResult').innerHTML=
+            '<div>最高等级：<b style="color:var(--red)">'+r.maxLevel+'</b></div>'+
+            '<div>命中词：'+(r.hits.length?r.hits.map(h=>'<span class="badge badge-red">'+SR.escapeHtml(h)+'</span>').join(' '):'无')+'</div>'+
+            '<div style="margin-top:8px">打码结果：<b>'+SR.escapeHtml(r.masked)+'</b></div>';
+    }catch(e){ SR.notify(e.message,'error'); }
+};
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

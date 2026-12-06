@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('权限不足')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+<main class="container-narrow" style="text-align:center;padding-top:80px">
+    <div style="font-size:72px">🔒</div>
+    <h1 style="color:var(--blue-dark);margin:16px 0">权限不足</h1>
+    <p style="color:var(--muted);margin-bottom:24px">当前账号无权访问该页面，请联系管理员或使用普通用户账号登录。</p>
+    <a class="btn btn-primary" th:href="@{/index}">返回首页</a>
+</main>
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>

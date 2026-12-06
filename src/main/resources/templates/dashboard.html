@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>数据可视化大屏 - 自习室预约服务系统</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/app.js}"></script>
+    <script th:src="@{/js/echarts.min.js}"></script>
+    <style>
+        .dash-clock{font-size:14px;color:var(--blue-dark);background:#fff;padding:8px 16px;border-radius:10px;box-shadow:0 4px 14px rgba(56,122,180,.08)}
+        .warn-item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #F1F3F5;font-size:13px}
+        .warn-level{padding:2px 8px;border-radius:6px;font-weight:700;white-space:nowrap}
+        .loading{text-align:center;padding:60px;color:var(--muted)}
+    </style>
+</head>
+<body class="dashboard">
+<div th:replace="~{fragments/common :: nav}"></div>
+<div class="dashboard-main">
+<div class="dash-head">
+    <div>
+        <h1>📈 自习室运营数据可视化大屏</h1>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px">实时汇聚预约、内容、评论预警与智能服务数据</div>
+    </div>
+    <div class="flex">
+        <div class="dash-clock" id="clock">--</div>
+        <a class="btn btn-sm btn-ghost" th:href="@{/admin}">管理后台</a>
+        <a class="btn btn-sm btn-primary" th:href="@{/index}">返回前台</a>
+    </div>
+</div>
+
+<div id="loading" class="loading">数据加载中...</div>
+<div id="dashBody" style="display:none">
+    <!-- KPI -->
+    <div class="dash-kpis">
+        <div class="kpi"><div class="kpi-value" id="k1">0</div><div class="kpi-label">今日预约</div></div>
+        <div class="kpi yellow"><div class="kpi-value" id="k2">0</div><div class="kpi-label">累计预约</div></div>
+        <div class="kpi green"><div class="kpi-value" id="k3">0</div><div class="kpi-label">注册用户</div></div>
+        <div class="kpi"><div class="kpi-value" id="k4">0</div><div class="kpi-label">已发布内容</div></div>
+        <div class="kpi red"><div class="kpi-value" id="k5">0</div><div class="kpi-label">评论预警</div></div>
+        <div class="kpi green"><div class="kpi-value" id="k6">0</div><div class="kpi-label">平均质量分</div></div>
+    </div>
+
+    <!-- 预约趋势 + 状态 -->
+    <div class="dash-grid-2">
+        <div class="chart-card"><div class="chart-title">近7日预约趋势</div><div id="c1" class="chart"></div></div>
+        <div class="chart-card"><div class="chart-title">预约状态分布</div><div id="c2" class="chart"></div></div>
+    </div>
+
+    <!-- 自习室 / 分类 / 情感 -->
+    <div class="dash-grid">
+        <div class="chart-card"><div class="chart-title">自习室预约热度</div><div id="c3" class="chart"></div></div>
+        <div class="chart-card"><div class="chart-title">内容分类分布</div><div id="c4" class="chart"></div></div>
+        <div class="chart-card"><div class="chart-title">评论情感分布</div><div id="c5" class="chart"></div></div>
+    </div>
+
+    <!-- 评论趋势 + 敏感等级 -->
+    <div class="dash-grid-2">
+        <div class="chart-card"><div class="chart-title">近7日评论趋势</div><div id="c6" class="chart"></div></div>
+        <div class="chart-card"><div class="chart-title">敏感词等级分布</div><div id="c7" class="chart"></div></div>
+    </div>
+
+    <!-- 榜单 -->
+    <div class="dash-grid">
+        <div class="chart-card">
+            <div class="chart-title">高质量内容 TOP6</div>
+            <div id="rank1"></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-title">智能推荐 TOP5</div>
+            <div id="rank2"></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-title">热门问答 TOP6</div>
+            <div id="rank3"></div>
+        </div>
+    </div>
+
+    <!-- 预警 -->
+    <div class="chart-card">
+        <div class="chart-title">评论智能预警队列（敏感词 + 情感分析）</div>
+        <div id="warnList"></div>
+    </div>
+</div>
+
+<script>
+(function(){
+    const BLUE='#387AB4', YELLOW='#F8DF7E', GREEN='#4CA98B', RED='#D96363', ORANGE='#E2A13C';
+    const palette=[BLUE,YELLOW,GREEN,ORANGE,RED,'#6AA9D8','#B7C9D8'];
+    const charts=[];
+    function init(id){ const c=echarts.init(document.getElementById(id)); charts.push(c); return c; }
+    function baseOption(){ return {textStyle:{fontFamily:'PingFang SC,Microsoft YaHei,sans-serif',color:'#2E3A46'},
+        tooltip:{trigger:'axis',backgroundColor:'rgba(255,255,255,.96)',borderColor:'#E6E1D2'},
+        grid:{left:44,right:18,top:28,bottom:34}}; }
+
+    function render(d){
+        document.getElementById('loading').style.display='none';
+        document.getElementById('dashBody').style.display='block';
+        const k=d.kpi||{};
+        document.getElementById('k1').textContent=k.todayReservations||0;
+        document.getElementById('k2').textContent=k.totalReservations||0;
+        document.getElementById('k3').textContent=k.users||0;
+        document.getElementById('k4').textContent=k.contents||0;
+        document.getElementById('k5').textContent=k.warnings||0;
+        document.getElementById('k6').textContent=k.avgQuality||0;
+
+        // 预约趋势
+        let o=baseOption();
+        o.xAxis={type:'category',data:(d.reservationTrend||[]).map(x=>x.date),axisLine:{lineStyle:{color:'#CBD5DE'}}};
+        o.yAxis={type:'value',minInterval:1,splitLine:{lineStyle:{color:'#F0F2F5'}}};
+        o.series=[{type:'line',smooth:true,symbolSize:7,data:(d.reservationTrend||[]).map(x=>x.value),
+            lineStyle:{width:3,color:BLUE},itemStyle:{color:BLUE},
+            areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+                {offset:0,color:'rgba(56,122,180,.35)'},{offset:1,color:'rgba(56,122,180,.02)'}])}}];
+        init('c1').setOption(o);
+
+        // 预约状态
+        o=baseOption(); o.tooltip={trigger:'item'}; delete o.grid;
+        o.series=[{type:'pie',radius:['42%','68%'],center:['50%','52%'],
+            label:{formatter:'{b}\n{c}'},data:(d.reservationStatus||[]).map((x,i)=>({...x,itemStyle:{color:palette[i]}}))}];
+        init('c2').setOption(o);
+
+        // 自习室热度
+        o=baseOption();
+        o.xAxis={type:'category',data:(d.roomUsage||[]).map(x=>x.name),axisLine:{lineStyle:{color:'#CBD5DE'}},axisLabel:{interval:0}};
+        o.yAxis={type:'value',minInterval:1,splitLine:{lineStyle:{color:'#F0F2F5'}}};
+        o.series=[{type:'bar',barWidth:'46%',data:(d.roomUsage||[]).map(x=>x.value),
+            itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+                {offset:0,color:BLUE},{offset:1,color:'#8FBCDC'}]),borderRadius:[6,6,0,0]}}];
+        init('c3').setOption(o);
+
+        // 内容分类
+        o=baseOption(); o.tooltip={trigger:'item'}; delete o.grid;
+        o.series=[{type:'pie',radius:'62%',center:['50%','52%'],label:{formatter:'{b} {d}%'},
+            data:(d.contentCategories||[]).map((x,i)=>({...x,itemStyle:{color:palette[i%palette.length]}}))}];
+        init('c4').setOption(o);
+
+        // 情感玫瑰图
+        o=baseOption(); o.tooltip={trigger:'item'}; delete o.grid;
+        o.series=[{type:'pie',radius:['20%','65%'],center:['50%','52%'],roseType:'area',
+            label:{formatter:'{b} {c}'},
+            data:(d.sentiment||[]).map((x,i)=>({...x,itemStyle:{color:[GREEN,'#B7C9D8',RED][i]}}))}];
+        init('c5').setOption(o);
+
+        // 评论趋势
+        o=baseOption();
+        o.xAxis={type:'category',data:(d.commentTrend||[]).map(x=>x.date),axisLine:{lineStyle:{color:'#CBD5DE'}}};
+        o.yAxis={type:'value',minInterval:1,splitLine:{lineStyle:{color:'#F0F2F5'}}};
+        o.series=[{type:'bar',smooth:true,data:(d.commentTrend||[]).map(x=>x.value),barWidth:'42%',
+            itemStyle:{color:YELLOW,borderRadius:[6,6,0,0]}}];
+        init('c6').setOption(o);
+
+        // 敏感等级
+        o=baseOption();
+        o.xAxis={type:'category',data:(d.sensitivity||[]).map(x=>x.name),axisLine:{lineStyle:{color:'#CBD5DE'}}};
+        o.yAxis={type:'value',minInterval:1,splitLine:{lineStyle:{color:'#F0F2F5'}}};
+        o.series=[{type:'bar',data:(d.sensitivity||[]).map((x,i)=>({value:x.value,
+            itemStyle:{color:['#B7C9D8',YELLOW,ORANGE,RED][i],borderRadius:[6,6,0,0]}})),barWidth:'44%'}];
+        init('c7').setOption(o);
+
+        // 榜单
+        function rank(el,list,label){
+            document.getElementById(el).innerHTML=list.map((x,i)=>
+                '<div class="rank-item"><span class="rank-num '+(i<3?'top':'')+'">'+(i+1)+'</span>'+
+                '<span class="rank-text">'+SR.escapeHtml(typeof x==='string'?x:(x.title||x.question))+'</span>'+
+                '<span class="rank-value">'+(label==='quality'?SR.escapeHtml(x.qualityScore):
+                    label==='score'?SR.escapeHtml(x.qualityScore):'')+'</span></div>').join('');
+        }
+        rank('rank1',d.topContents||[],'quality');
+        rank('rank2',d.recommendContents||[],'score');
+        rank('rank3',d.hotQuestions||[],'hot');
+
+        // 预警列表
+        document.getElementById('warnList').innerHTML=(d.warnings||[]).map(w=>{
+            const c=w.sensitiveLevel>=3?'#FCE8E8;color:#B24C4C':w.sensitiveLevel===2?'#FFF6D9;color:#8A6B12':'#E8F1F9;color:#2C5F8F';
+            return '<div class="warn-item"><span class="warn-level" style="background:'+c+'">等级'+w.sensitiveLevel+'</span>'+
+                '<span style="flex:1">'+SR.escapeHtml(w.content)+'</span>'+
+                '<span class="badge badge-red">'+SR.escapeHtml(w.sentimentLabel)+'</span></div>';
+        }).join('')||'<div style="color:var(--muted);padding:16px">暂无预警，社区状态良好 🎉</div>';
+    }
+
+    function tick(){
+        const now=new Date();
+        document.getElementById('clock').textContent=now.toLocaleString('zh-CN',{hour12:false});
+    }
+    tick(); setInterval(tick,1000);
+
+    SR.get('/api/dashboard/data').then(render).catch(e=>{
+        document.getElementById('loading').innerHTML='<span style="color:var(--red)">数据加载失败：'+SR.escapeHtml(e.message)+'</span>';
+    });
+    window.addEventListener('resize',()=>charts.forEach(c=>c.resize()));
+})();
+</script>
+</div>
+</body>
+</html>

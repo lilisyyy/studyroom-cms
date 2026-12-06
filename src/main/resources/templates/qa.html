@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('智能问答')}"></head>
+<body>
+<div th:replace="~{fragments/common :: nav}"></div>
+
+<main class="container">
+    <div class="page-title">智能问答助手</div>
+    <div class="page-sub">基于知识库与语义相似度匹配，24小时为你解答预约与系统问题</div>
+
+    <div class="grid" style="grid-template-columns:1fr 300px;align-items:start">
+        <section class="card">
+            <div class="qa-panel" id="chatBox">
+                <div class="qa-bubble qa-bot">
+                    👋 你好！我是自习室智能助手。你可以问我「怎么预约座位」「签到规则是什么」「积分有什么用」等问题。
+                </div>
+            </div>
+            <div class="qa-input">
+                <input class="form-control" id="questionInput" placeholder="输入你的问题，按回车发送..." autocomplete="off">
+                <button class="btn btn-primary" id="sendBtn">发 送</button>
+            </div>
+        </section>
+
+        <aside>
+            <div class="card">
+                <h3 class="card-title">🔥 热门问题</h3>
+                <div th:each="q,st : ${hotQuestions}" class="hot-q" th:attr="data-q=${q.question}">
+                    <span class="num" th:text="${st.index+1}">1</span>
+                    <span th:text="${q.question}">问题</span>
+                </div>
+            </div>
+            <div class="card" style="margin-top:18px;background:var(--yellow-light)">
+                <h3 class="card-title">💡 工作原理</h3>
+                <p style="font-size:13px;color:#8A6B12">
+                    问答引擎对问题做中文二元分词，与知识库中的标准问法及关键词计算相似度（Jaccard + 关键词加权），
+                    高于阈值即返回精准答案，否则推荐相关问题。
+                </p>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<script>
+(function(){
+    const box=document.getElementById('chatBox');
+    const input=document.getElementById('questionInput');
+    function append(role,html){
+        const d=document.createElement('div');
+        d.className='qa-bubble '+(role==='user'?'qa-user':'qa-bot');
+        d.innerHTML=html; box.appendChild(d); box.scrollTop=box.scrollHeight;
+    }
+    async function ask(q){
+        if(!q) return;
+        append('user',SR.escapeHtml(q)); input.value='';
+        append('bot','<span style="color:var(--muted)">正在思考中...</span>');
+        const thinking=box.lastElementChild;
+        try{
+            const r=await SR.post('/api/qa/ask',{question:q});
+            const conf = r.confidence ? ('<div style="font-size:12px;color:var(--muted);margin-top:8px">匹配度 '
+                + Math.round(r.confidence*100) + '%' + (r.matchedQuestion ? ' · 匹配问题：'+SR.escapeHtml(r.matchedQuestion) : '') + '</div>') : '';
+            let related='';
+            if(r.related && r.related.length && !r.hit){
+                related='<div style="font-size:13px;margin-top:10px;color:var(--blue)">你可能想问：<br>'
+                    + r.related.map(x=>'• '+SR.escapeHtml(x)).join('<br>')+'</div>';
+            }
+            thinking.innerHTML=SR.escapeHtml(r.answer)+conf+related;
+        }catch(e){ thinking.innerHTML='抱歉，服务暂时不可用：'+SR.escapeHtml(e.message); }
+        box.scrollTop=box.scrollHeight;
+    }
+    document.getElementById('sendBtn').onclick=()=>ask(input.value.trim());
+    input.onkeydown=(e)=>{ if(e.key==='Enter') ask(input.value.trim()); };
+    document.querySelectorAll('.hot-q').forEach(el=>{
+        el.onclick=()=>ask(el.dataset.q);
+    });
+})();
+</script>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+</body>
+</html>
